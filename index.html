@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>代驾AI管家</title>
+    <meta name="theme-color" content="#6c5ce7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="代驾管家">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- 底部导航 -->
+    <nav class="tab-bar">
+        <div class="tab-item active" data-tab="map">
+            <div class="tab-icon">📍</div>
+            <div class="tab-label">智能走位</div>
+        </div>
+        <div class="tab-item" data-tab="heatmap">
+            <div class="tab-icon">🔥</div>
+            <div class="tab-label">热力地图</div>
+        </div>
+        <div class="tab-item" data-tab="data">
+            <div class="tab-icon">📊</div>
+            <div class="tab-label">数据中心</div>
+        </div>
+        <div class="tab-item" data-tab="manage">
+            <div class="tab-icon">🛡️</div>
+            <div class="tab-label">养号管理</div>
+        </div>
+        <div class="tab-item" data-tab="profile">
+            <div class="tab-icon">👤</div>
+            <div class="tab-label">我的</div>
+        </div>
+    </nav>
+
+    <!-- 页面1：智能走位地图 -->
+    <div class="page active" id="page-map">
+        <div class="status-bar">
+            <div class="status-time" id="currentTime">--:--</div>
+            <div class="status-title">代驾AI管家</div>
+            <div class="status-weather" id="weather">--°C</div>
+        </div>
+        <div class="map-container" id="mapContainer"></div>
+        
+        <!-- AI走位面板 -->
+        <div class="ai-panel" id="aiPanel">
+            <div class="ai-header">
+                <span class="ai-icon">🤖</span>
+                <span class="ai-title">AI走位建议</span>
+                <button class="voice-btn" id="voiceBtn" title="语音播报">🔊</button>
+            </div>
+            <div class="ai-body" id="aiSuggestion">
+                <div class="ai-loading">正在分析当前时段最佳走位...</div>
+            </div>
+            <div class="ai-meta">
+                <span class="ai-tag">🕐 <span id="timeSlot">--</span></span>
+                <span class="ai-tag">🎯 出单率: <span id="orderRate">--</span></span>
+                <span class="ai-tag">👥 竞争: <span id="competition">--</span></span>
+            </div>
+        </div>
+
+        <!-- 快捷操作 -->
+        <div class="quick-actions">
+            <button class="action-btn" id="btnRefresh">🔄 刷新建议</button>
+            <button class="action-btn" id="btnNavigate">🧭 导航前往</button>
+            <button class="action-btn primary" id="btnStartWork">🚗 开始接单</button>
+        </div>
+    </div>
+
+    <!-- 页面2：热力地图 -->
+    <div class="page" id="page-heatmap">
+        <div class="page-header">
+            <h2>🔥 热力地图</h2>
+            <div class="filter-row">
+                <button class="filter-btn active" data-period="dinner">晚餐档</button>
+                <button class="filter-btn" data-period="snack">夜宵档</button>
+                <button class="filter-btn" data-period="late">凌晨档</button>
+            </div>
+        </div>
+        <div class="heatmap-container" id="heatmapContainer"></div>
+        <div class="poi-list" id="poiList">
+            <div class="poi-list-header">📍 附近热门点位</div>
+            <div id="poiItems"></div>
+        </div>
+    </div>
+
+    <!-- 页面3：数据中心 -->
+    <div class="page" id="page-data">
+        <div class="page-header">
+            <h2>📊 数据中心</h2>
+            <div class="date-tabs">
+                <button class="date-btn active" data-range="today">今日</button>
+                <button class="date-btn" data-range="week">本周</button>
+                <button class="date-btn" data-range="month">本月</button>
+            </div>
+        </div>
+        
+        <div class="data-summary">
+            <div class="data-card highlight">
+                <div class="data-value" id="todayIncome">¥0</div>
+                <div class="data-label">今日流水</div>
+            </div>
+            <div class="data-card">
+                <div class="data-value" id="todayOrders">0</div>
+                <div class="data-label">接单数</div>
+            </div>
+            <div class="data-card">
+                <div class="data-value" id="todayHours">0h</div>
+                <div class="data-label">在线时长</div>
+            </div>
+            <div class="data-card">
+                <div class="data-value" id="todayAvg">¥0</div>
+                <div class="data-label">时薪</div>
+            </div>
+        </div>
+
+        <div class="chart-section">
+            <div class="chart-header">
+                <h3>📈 收入趋势</h3>
+            </div>
+            <canvas id="incomeChart"></canvas>
+        </div>
+
+        <div class="chart-section">
+            <div class="chart-header">
+                <h3>⏰ 时段分析</h3>
+            </div>
+            <canvas id="hourChart"></canvas>
+        </div>
+
+        <div class="ai-report" id="aiReport">
+            <div class="report-header">🤖 AI周报</div>
+            <div class="report-body" id="reportContent">
+                数据不足，至少记录3天后自动生成分析报告。
+            </div>
+        </div>
+    </div>
+
+    <!-- 页面4：养号管理 -->
+    <div class="page" id="page-manage">
+        <div class="page-header">
+            <h2>🛡️ 养号管理</h2>
+        </div>
+
+        <div class="manage-cards">
+            <!-- 养号评分 -->
+            <div class="score-card">
+                <div class="score-circle" id="scoreCircle">
+                    <div class="score-value" id="scoreValue">85</div>
+                    <div class="score-label">养号分数</div>
+                </div>
+                <div class="score-desc" id="scoreDesc">账号状态良好</div>
+            </div>
+
+            <!-- 上下线提醒 -->
+            <div class="remind-card">
+                <div class="remind-title">⏰ 上下线提醒</div>
+                <div class="remind-item">
+                    <span>建议上线时间</span>
+                    <span class="remind-time" id="onlineTime">17:30</span>
+                </div>
+                <div class="remind-item">
+                    <span>建议下线时间</span>
+                    <span class="remind-time" id="offlineTime">00:30</span>
+                </div>
+                <div class="remind-item">
+                    <span>特惠开关</span>
+                    <span class="toggle-switch">
+                        <input type="checkbox" id="toggleTeHui" checked>
+                        <label for="toggleTeHui"></label>
+                    </span>
+                </div>
+                <div class="remind-item">
+                    <span>新桔代驾</span>
+                    <span class="toggle-switch">
+                        <input type="checkbox" id="toggleXinJu" checked>
+                        <label for="toggleXinJu"></label>
+                    </span>
+                </div>
+            </div>
+
+            <!-- 流水防控 -->
+            <div class="alert-card">
+                <div class="alert-title">⚠️ 流水防控</div>
+                <div class="alert-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="incomeProgress" style="width: 65%"></div>
+                    </div>
+                    <div class="progress-text">
+                        <span>今日流水: <b id="alertIncome">¥325</b></span>
+                        <span>安全线: <b>¥500</b></span>
+                    </div>
+                </div>
+                <div class="alert-warning" id="alertWarning" style="display:none">
+                    🚨 流水接近安全线，建议适当休息
+                </div>
+            </div>
+
+            <!-- 违规预警 -->
+            <div class="violation-card">
+                <div class="violation-title">🚫 违规行为预警</div>
+                <div class="violation-list" id="violationList">
+                    <div class="violation-item safe">
+                        <span class="dot green"></span>
+                        <span>今日上下线次数正常 (3次)</span>
+                    </div>
+                    <div class="violation-item safe">
+                        <span class="dot green"></span>
+                        <span>空挂时间正常 (12分钟)</span>
+                    </div>
+                    <div class="violation-item warn">
+                        <span class="dot yellow"></span>
+                        <span>连续在线超过6小时，建议休息</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页面5：我的 -->
+    <div class="page" id="page-profile">
+        <div class="profile-header">
+            <div class="avatar">🚗</div>
+            <div class="profile-info">
+                <div class="profile-name" id="userName">代驾司机</div>
+                <div class="profile-tag" id="userTag">免费版</div>
+            </div>
+        </div>
+
+        <div class="menu-list">
+            <div class="menu-item" id="menuMember">
+                <span>👑 会员中心</span>
+                <span class="menu-arrow">月卡¥39 ›</span>
+            </div>
+            <div class="menu-item" id="menuTeam">
+                <span>👥 司机组队</span>
+                <span class="menu-arrow">›</span>
+            </div>
+            <div class="menu-item" id="menuQuestion">
+                <span>📝 答题库</span>
+                <span class="menu-arrow">›</span>
+            </div>
+            <div class="menu-item" id="menuSettings">
+                <span>⚙️ 设置</span>
+                <span class="menu-arrow">›</span>
+            </div>
+            <div class="menu-item" id="menuCity">
+                <span>🏙️ 当前城市</span>
+                <span class="menu-arrow" id="currentCity">广州 ›</span>
+            </div>
+        </div>
+
+        <!-- 会员弹窗 -->
+        <div class="member-modal" id="memberModal" style="display:none">
+            <div class="modal-overlay"></div>
+            <div class="modal-content">
+                <div class="modal-close" id="memberClose">✕</div>
+                <h3>👑 会员中心</h3>
+                <div class="member-plans">
+                    <div class="plan-card">
+                        <div class="plan-name">月卡</div>
+                        <div class="plan-price">¥39<span>/月</span></div>
+                        <div class="plan-features">
+                            ✅ AI智能走位<br>
+                            ✅ 养号提醒<br>
+                            ✅ 数据分析
+                        </div>
+                        <button class="plan-btn">立即开通</button>
+                    </div>
+                    <div class="plan-card popular">
+                        <div class="plan-badge">推荐</div>
+                        <div class="plan-name">季卡</div>
+                        <div class="plan-price">¥99<span>/季</span></div>
+                        <div class="plan-save">省18元</div>
+                        <div class="plan-features">
+                            ✅ AI智能走位<br>
+                            ✅ 养号提醒<br>
+                            ✅ 数据分析<br>
+                            ✅ 组队返程
+                        </div>
+                        <button class="plan-btn primary">立即开通</button>
+                    </div>
+                    <div class="plan-card">
+                        <div class="plan-name">年卡</div>
+                        <div class="plan-price">¥299<span>/年</span></div>
+                        <div class="plan-save">省169元</div>
+                        <div class="plan-features">
+                            ✅ 全部功能<br>
+                            ✅ 专属客服<br>
+                            ✅ 优先更新
+                        </div>
+                        <button class="plan-btn">立即开通</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 城市选择弹窗 -->
+        <div class="city-modal" id="cityModal" style="display:none">
+            <div class="modal-overlay"></div>
+            <div class="modal-content city-content">
+                <div class="modal-close" id="cityClose">✕</div>
+                <h3>🏙️ 选择城市</h3>
+                <div class="city-grid" id="cityGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 接单模式覆盖层 -->
+    <div class="work-overlay" id="workOverlay" style="display:none">
+        <div class="work-status">
+            <div class="work-pulse"></div>
+            <div class="work-text">接单中...</div>
+            <div class="work-timer" id="workTimer">00:00:00</div>
+            <div class="work-stats">
+                <span>📦 单数: <b id="workOrders">0</b></span>
+                <span>💰 流水: <b id="workIncome">¥0</b></span>
+            </div>
+            <button class="stop-btn" id="stopWork">停止接单</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // PWA Service Worker 注册
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(reg => console.log('SW registered:', reg.scope))
+                    .catch(err => console.log('SW registration failed:', err));
+            });
+        }
+
+        // PWA 安装提示
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            // 显示自定义安装按钮
+            const installBtn = document.createElement('button');
+            installBtn.textContent = '📲 安装到桌面';
+            installBtn.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#6c5ce7,#a29bfe);color:#fff;border:none;padding:12px 28px;border-radius:30px;font-size:14px;font-weight:700;box-shadow:0 4px 20px rgba(108,92,231,0.5);z-index:9999;cursor:pointer;';
+            document.body.appendChild(installBtn);
+            installBtn.addEventListener('click', () => {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choice) => {
+                    if (choice.outcome === 'accepted') console.log('用户安装了PWA');
+                    installBtn.remove();
+                });
+                deferredPrompt = null;
+            });
+        });
+    </script>
+</body>
+</html>
